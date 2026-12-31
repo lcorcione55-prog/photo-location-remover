@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob:">
+<title>Photo Location Remover</title>
+<style>body{font:17px/1.5 system-ui;max-width:36rem;margin:2rem auto;padding:0 1rem}li{margin:.5rem 0}</style>
+<h1>Photo Location Remover</h1>
+<p>Makes clean copies of your photos without GPS position, camera details or other hidden data. Photos stay on your device.</p>
+<input id="files" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-label="Choose photos">
+<ul id="out"></ul>
+<p><small>This cannot hide what is visible in the picture, such as street signs. Animated images become still.</small></p>
+<script>
+document.getElementById('files').addEventListener('change', async (event) => {
+  for (const file of event.target.files) {
+    const item = document.getElementById('out').appendChild(document.createElement('li'));
+    try {
+      // Redrawing the pixels drops all metadata. Rotation is applied first.
+      const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+      const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise((done) => canvas.toBlob(done, type, 0.92));
+      if (!blob) throw new Error('too large');
+      const link = item.appendChild(document.createElement('a'));
+      link.href = URL.createObjectURL(blob);
+      link.download = 'clean-' + file.name.replace(/\.[^.]*$/, '') + (type === 'image/png' ? '.png' : '.jpg');
+      link.textContent = 'Download ' + link.download;
+    } catch (error) {
+      item.textContent = 'Could not clean ' + file.name + '. Do not share it assuming it is clean.';
+    }
+  }
+});
+</script>
+</html>
